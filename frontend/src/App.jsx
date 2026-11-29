@@ -212,8 +212,8 @@ function App() {
               <>
                 {converted && (
                   <p className="message message-info convert-note">
-                    HDR 정보가 함께 저장된 사진(iPhone HDR 등)이라 기본 이미지만 남긴 JPEG로 분석했습니다. 화질과 해상도는
-                    그대로이며, HDR 보조 이미지는 분석에 쓰이지 않습니다.
+                    HDR 정보가 함께 저장된 사진(iPhone HDR 등)이라 기본 이미지만 남긴 JPEG로 분석했습니다. 기본 이미지의
+                    픽셀 데이터와 해상도는 유지되며, HDR 보조 이미지는 분석에 사용되지 않습니다.
                   </p>
                 )}
                 <ResultView result={result} />
