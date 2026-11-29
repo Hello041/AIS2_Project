@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { ALLOWED_TYPES, ApiError, MAX_SIZE_BYTES, analyzeImage, isAllowedImage } from './api.js'
 import ResultView from './ResultView.jsx'
+import { PrepareError, prepareUpload } from './prepare.js'
 
 // EAS Build로 만든 Android APK (app/eas.json preview 프로필). APK 파일은 저장소에 넣지 않고 링크만 건다.
 const APK_URL = 'https://expo.dev/artifacts/eas/Owmt50vX-4gLvTn1y6bbuESrDU6cN8t6Jpm1BJL14A8.apk'
@@ -21,6 +22,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [analyzeError, setAnalyzeError] = useState('')
+  const [converted, setConverted] = useState(false) // MPO(HDR 등) JPEG를 일반 JPEG로 바꿔 보냈는지
   const inputRef = useRef(null)
   const inFlightRef = useRef(false) // 상태 갱신 전 연속 클릭까지 막는다
   const abortRef = useRef(null)
@@ -37,6 +39,7 @@ function App() {
   function clearResult() {
     setResult(null)
     setAnalyzeError('')
+    setConverted(false)
   }
 
   function selectFile(selected) {
@@ -86,11 +89,19 @@ function App() {
     setNotice('')
     clearResult()
     try {
-      setResult(await analyzeImage(file, { signal: controller.signal }))
+      // 서버가 MPO로 거절하는 JPEG(iPhone HDR 사진 등)만 일반 JPEG로 바꾼다. 나머지는 원본 그대로 (prepare.js)
+      const prepared = await prepareUpload(file)
+      const data = await analyzeImage(prepared.file, { signal: controller.signal })
+      setConverted(prepared.converted)
+      setResult(data)
     } catch (err) {
       if (err instanceof ApiError && err.kind === 'aborted') return
       // 오류가 나도 선택한 이미지는 그대로 두어 바로 다시 시도할 수 있게 한다
-      setAnalyzeError(err instanceof ApiError ? err.message : '알 수 없는 오류가 발생했습니다. 다시 시도해 주세요.')
+      setAnalyzeError(
+        err instanceof ApiError || err instanceof PrepareError
+          ? err.message
+          : '알 수 없는 오류가 발생했습니다. 다시 시도해 주세요.',
+      )
     } finally {
       inFlightRef.current = false
       abortRef.current = null
@@ -198,7 +209,15 @@ function App() {
                 {analyzeError}
               </p>
             ) : result ? (
-              <ResultView result={result} />
+              <>
+                {converted && (
+                  <p className="message message-info convert-note">
+                    HDR 정보가 함께 저장된 사진(iPhone HDR 등)이라 기본 이미지만 남긴 JPEG로 분석했습니다. 기본 이미지의
+                    픽셀 데이터와 해상도는 유지되며, HDR 보조 이미지는 분석에 사용되지 않습니다.
+                  </p>
+                )}
+                <ResultView result={result} />
+              </>
             ) : notice ? (
               <p className="message message-info">{notice}</p>
             ) : (
