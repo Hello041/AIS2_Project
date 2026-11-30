@@ -35,3 +35,18 @@ export function heatmapCoverageNote(modelName, coverage) {
 }
 
 export const DISCLAIMER = '이 결과는 AI 생성 흔적을 분석한 참고 정보이며, 이미지의 실제 생성 여부를 확정하지 않습니다.'
+
+// 출처 확인 (C2PA). 앱(app/src/lib/resultView.ts provenanceView)과 같은 문구. EXIF·위치 정보는 표시하지 않는다.
+const C2PA_TEXT = {
+  valid: { title: 'C2PA 출처 기록이 확인되었습니다.' },
+  invalid: { title: 'C2PA 출처 기록이 있으나 검증에 실패했습니다.', detail: '기록이 손상되었거나 변경되었을 수 있습니다.' },
+  none: {
+    title: 'C2PA 출처 기록이 확인되지 않았습니다.',
+    detail: '기록이 없다는 사실만으로 AI 생성 이미지라고 판단할 수 없습니다.',
+  },
+}
+export function provenanceView(p) {
+  if (p == null) return { title: '준비 중', detail: 'C2PA 출처 확인은 아직 제공하지 않습니다.' }
+  const c2pa = typeof p === 'object' ? p.c2pa : undefined
+  return Object.prototype.hasOwnProperty.call(C2PA_TEXT, c2pa) ? C2PA_TEXT[c2pa] : { title: '출처 정보를 표시할 수 없습니다.' }
+}

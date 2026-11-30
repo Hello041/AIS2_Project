@@ -61,6 +61,7 @@ function toResult(data) {
     overall: data.overall,
     models,
     heatmap,
+    provenance: data.provenance && typeof data.provenance === 'object' ? data.provenance : null,
     elapsedMs: Number.isFinite(data.elapsed_ms) ? data.elapsed_ms : null,
     disclaimer: typeof data.disclaimer === 'string' ? data.disclaimer : '',
   }
