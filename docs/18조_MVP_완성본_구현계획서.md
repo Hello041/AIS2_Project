@@ -462,7 +462,7 @@ trained_on:  "mvp-200 (2026-11-xx)"
 | 기능 | 상태 (11/15) |
 |---|---|
 | 히트맵 (B-Free 주목 영역) | 앱 화면 있음 (팀원 작업, 저장소 반영 전) |
-| 출처 확인 (C2PA·EXIF) | 서버 모듈 `provenance.py` 완료, `/analyze` 연결과 앱 화면 남음 |
+| 출처 확인 (C2PA·EXIF) | 서버 모듈 `provenance.py` 완료. **2026-11-30 `/analyze` 연결** (`summary`는 문자열 대신 `{issuer, claim_generator, ai_generated}` 객체, 오류 시 `null`). 앱은 `c2pa` 상태 문구 표시까지 있음, 웹 화면은 미표시 |
 | 판정 안정성 | 서버 모듈 `robustness.py` 완료 (3개 모델 사용으로 결정), `/analyze` 연결·앱 화면 남음 |
 | 전이학습 | 시연 제외 (재학습·재채점·경계값 재조정 필요) |
 

@@ -40,6 +40,7 @@ curl -F "image=@ml/data/images/ai/ai_0001_original.png" http://localhost:8000/an
 - 500: 추론 중 예외. 스택트레이스는 서버 로그에만 남고 이미지 정보는 없다.
 - 로그: `analyze status=200 bytes=123456 elapsed_ms=17000` 형식. 파일명·EXIF는 남기지 않는다.
 - 추론은 한 번에 하나씩(잠금). 동시에 여러 요청이 오면 순서대로 처리한다.
+- `provenance`: `{"c2pa": "valid"|"invalid"|"none", "summary": {issuer, claim_generator, ai_generated}|null, "exif": {camera, software}}` (`provenance.py`). 판정과 별도로 계산하며, 예상 밖 오류면 `null`이고 분석은 계속한다. GPS는 넣지 않는다.
 
 ## GPU 실행
 

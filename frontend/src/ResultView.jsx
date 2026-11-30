@@ -8,11 +8,13 @@ import {
   UNCERTAIN_NOTE,
   heatmapCoverageNote,
   modelDisplayName,
+  provenanceView,
 } from './labels.js'
 
 /** 분석 결과 (숫자 점수 없이 구간만). result는 api.js toResult()의 반환값. */
 function ResultView({ result }) {
-  const { overall, models, heatmap, elapsedMs } = result
+  const { overall, models, heatmap, provenance, elapsedMs } = result
+  const prov = provenanceView(provenance)
 
   return (
     <div className="result-body">
@@ -56,6 +58,12 @@ function ResultView({ result }) {
           <p className="note">{HEATMAP_NOTICE}</p>
         </div>
       )}
+
+      <div className="provenance">
+        <h3 className="section-title">출처 확인</h3>
+        <p className="provenance-title">{prov.title}</p>
+        {prov.detail && <p className="note">{prov.detail}</p>}
+      </div>
 
       {elapsedMs != null && <p className="elapsed">처리 시간 {(elapsedMs / 1000).toFixed(1)}초</p>}
     </div>

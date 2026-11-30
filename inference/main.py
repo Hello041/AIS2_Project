@@ -9,7 +9,8 @@
 - 업로드는 **메모리(BytesIO)에서만** 다룬다. FastAPI의 UploadFile·File()은 Starlette가 1MB 넘는 파일을
   SpooledTemporaryFile로 디스크에 넘기므로 쓰지 않고, 요청 본문을 스트리밍으로 직접 파싱한다.
 - 로그에는 바이트 크기·처리 시간·상태 코드만 남긴다. 파일명·EXIF·이미지 내용은 남기지 않는다.
-- EXIF는 히트맵 방향을 맞추는 Orientation 태그 하나만 읽는다 (provenance 미구현 → null, GPS는 읽지 않음).
+- EXIF는 히트맵 방향을 맞추는 Orientation 태그와, provenance.py가 읽는 카메라·소프트웨어 태그만 쓴다. GPS는 읽지 않는다.
+- provenance(C2PA·EXIF 요약)는 판정과 따로 계산한다. 실패하면 null이고 판정 결과는 바뀌지 않는다.
 
 모델은 시작할 때 환경 변수 DETECTORS(없으면 detectors.DEFAULT_DETECTORS)대로 한 번만 로드한다.
 판정은 banding.band()·banding.overall()에만 맡긴다 (모델 추가·교체 시 이 파일은 고치지 않는다).
@@ -36,6 +37,7 @@ from python_multipart.multipart import MultipartParser, parse_options_header
 
 import banding
 import heatmap
+import provenance
 from detectors import Detector, create_detectors
 
 log = logging.getLogger("inference")
@@ -161,6 +163,15 @@ def decode_image(data: bytes) -> Image.Image:
     return img
 
 
+def read_provenance(data: bytes, img: Image.Image) -> dict | None:
+    """C2PA·EXIF 요약 (계획서 §5.4). 예상 밖 오류가 나도 분석은 계속하고 null을 돌려준다."""
+    try:
+        return provenance.provenance(data, img)
+    except Exception as e:  # noqa: BLE001 — 출처 확인 문제로 판정이 막히지 않게
+        log.warning("provenance failed: %s", type(e).__name__)  # 메시지에 이미지 정보가 섞이지 않게 형식 이름만
+        return None
+
+
 # ---------------------------------------------------------------- 앱
 def create_app(detectors: list[Detector] | None = None) -> FastAPI:
     """detectors를 주면 그대로 쓰고(테스트), 없으면 시작할 때 DETECTORS로 만들어 로드한다."""
@@ -228,6 +239,7 @@ def create_app(detectors: list[Detector] | None = None) -> FastAPI:
             data = await read_image_bytes(request)
             size = len(data)
             img = decode_image(data)
+            prov = await run_in_threadpool(read_provenance, data, img)  # C2PA는 원본 바이트가 필요해서 del 전에
             del data
             try:
                 result = await run_in_threadpool(_analyze_sync, request.app.state, img)
@@ -238,7 +250,7 @@ def create_app(detectors: list[Detector] | None = None) -> FastAPI:
             finally:
                 img.close()
             status = 200
-            return {**result, "provenance": None,
+            return {**result, "provenance": prov,
                     "elapsed_ms": round((time.perf_counter() - t0) * 1000), "disclaimer": DISCLAIMER}
         except HTTPError as e:
             status = e.status

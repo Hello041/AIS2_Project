@@ -68,7 +68,8 @@ def test_analyze_ok_formats(fmt):
     assert body["overall"] == "strong" and body["overall_method"] == "rule"
     assert [m["name"] for m in body["models"]] == ["univfd", "aide", "bfree"]
     assert body["models"][0] == {"name": "univfd", "raw_score": 0.9, "band": "strong"}
-    assert body["provenance"] is None and isinstance(body["elapsed_ms"], int)
+    assert body["provenance"] == {"c2pa": "none", "summary": None, "exif": {"camera": None, "software": None}}
+    assert isinstance(body["elapsed_ms"], int)
     assert body["heatmap"] is None  # DummyDetector는 히트맵을 지원하지 않음
     assert body["disclaimer"] == main.DISCLAIMER
 
@@ -275,3 +276,25 @@ def test_startup_fails_without_banding(monkeypatch):
     with pytest.raises(RuntimeError, match="banding"):
         with make_client(0.5):
             pass
+
+
+# ---------------------------------------------------------------- provenance (C2PA·EXIF)
+def test_provenance_failure_is_null_and_does_not_block(monkeypatch):
+    def boom(data, img):
+        raise RuntimeError("c2pa broke")
+    monkeypatch.setattr(main.provenance, "provenance", boom)
+    with make_client(0.9, 0.8, 0.95) as c:
+        r = post(c, image_bytes())
+    assert r.status_code == 200 and r.json()["provenance"] is None and r.json()["overall"] == "strong"
+
+
+def test_provenance_c2pa_sample_valid():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "ml" / "data" / "c2pa_samples" / "C.jpg"
+    if not path.exists():
+        pytest.skip(f"{path} 없음 (test_provenance.py 머리 주석 참고)")
+    with make_client(0.9, 0.8, 0.95) as c:
+        r = post(c, path.read_bytes(), filename="C.jpg", ctype="image/jpeg")
+    assert r.status_code == 200, r.text
+    p = r.json()["provenance"]
+    assert p["c2pa"] == "valid" and p["summary"]["issuer"]
