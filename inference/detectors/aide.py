@@ -12,6 +12,10 @@
   체크포인트를 strict로 올린다 (2026-11-04 키 전부 일치 확인).
 공식 코드: inference/third_party/aide/  (둘 다 scripts/download_weights.py로 받는다)
 
+전이학습 분류층: inference/weights/aide/aide_fc_transfer.pt (2026-11-30, 약 9MB, 계획서 §7)
+  백본은 체크포인트 그대로 두고 마지막 분류층(fc = Mlp 2304→1024→2)만 우리 학습 데이터 2,400장으로 다시 학습했다.
+  thresholds.yaml의 aide 경계값은 이 분류층 점수 기준이므로, 파일이 없으면 원래 분류층으로 돌아가지 않고 오류를 낸다.
+
 메모리: 상주 약 3.4GB, 로드 순간 최대 약 7GB (무작위 초기화 모델 + 체크포인트가 동시에 메모리에 있음).
 """
 from __future__ import annotations
@@ -31,6 +35,7 @@ from .base import Detector
 INFERENCE = Path(__file__).resolve().parents[1]
 WEIGHTS = INFERENCE / "weights" / "aide"
 CHECKPOINT = WEIGHTS / "sd14_train.pth"
+HEAD = WEIGHTS / "aide_fc_transfer.pt"   # 전이학습한 fc state_dict (키 fc1.*, fc2.*)
 REPO = INFERENCE / "third_party" / "aide"
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
@@ -80,12 +85,18 @@ class AIDEDetector(Detector):
         from torchvision import transforms
         if not CHECKPOINT.exists():
             raise _missing(CHECKPOINT)
+        if not HEAD.exists():
+            raise FileNotFoundError(
+                f"{HEAD} 가 없습니다. 전이학습 분류층은 저장소에 포함돼 있으니 git pull로 받으세요 "
+                "(inference/README.md 참고)."
+            )
         aide_module, dct_module = _import_official()
 
         model = aide_module.AIDE(resnet_path=None, convnext_path=None)
         ckpt = torch.load(CHECKPOINT, map_location="cpu")
         model.load_state_dict(ckpt.get("model", ckpt), strict=True)
         del ckpt
+        model.fc.load_state_dict(torch.load(HEAD, map_location="cpu"), strict=True)
         gc.collect()
         self._model = model.eval().to(self.device)
         # DCT 전처리는 GPU여도 CPU에 둔다: torch.sort로 패치 순위를 매겨 고르므로, 부동소수점 차이로
