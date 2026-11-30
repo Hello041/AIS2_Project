@@ -1,6 +1,10 @@
 # 모델 가중치 (다운로드 방법은 inference/README.md)
 inference/weights/*
 !inference/weights/.gitkeep
+# 예외: 우리가 학습한 AIDE 분류층(9MB, 받을 곳이 없음)은 커밋한다 (2026-11-30)
+!inference/weights/aide/
+inference/weights/aide/*
+!inference/weights/aide/aide_fc_transfer.pt
 
 # 모델 공식 코드 (download_weights.py가 받음. B-Free는 비영리 라이선스, NPR은 라이선스 없음 → 커밋하지 않음)
 inference/third_party/

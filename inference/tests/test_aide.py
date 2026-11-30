@@ -6,9 +6,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from detectors.aide import CHECKPOINT, REPO, AIDEDetector
+import torch
 
-HAVE_WEIGHTS = CHECKPOINT.exists() and (REPO / "models" / "AIDE.py").exists()
+from detectors.aide import CHECKPOINT, HEAD, REPO, AIDEDetector
+
+HAVE_WEIGHTS = CHECKPOINT.exists() and HEAD.exists() and (REPO / "models" / "AIDE.py").exists()
 needs_weights = pytest.mark.skipif(not HAVE_WEIGHTS, reason="AIDE 가중치 없음")
 
 
@@ -16,6 +18,15 @@ def test_missing_weights_message(monkeypatch, tmp_path):
     import detectors.aide as a
     monkeypatch.setattr(a, "CHECKPOINT", tmp_path / "none.pth")
     with pytest.raises(FileNotFoundError, match="download_weights.py"):
+        AIDEDetector().load()
+
+
+def test_missing_head_message(monkeypatch, tmp_path):
+    import detectors.aide as a
+    if not CHECKPOINT.exists():
+        pytest.skip("AIDE 체크포인트 없음")
+    monkeypatch.setattr(a, "HEAD", tmp_path / "none.pt")
+    with pytest.raises(FileNotFoundError, match="전이학습 분류층"):
         AIDEDetector().load()
 
 
@@ -44,3 +55,9 @@ def test_score_in_range_for_various_inputs(aide, size, mode):
 def test_deterministic(aide):
     img = Image.new("RGB", (512, 384), (90, 120, 150))
     assert aide.score(img) == aide.score(img)
+
+
+@needs_weights
+def test_transfer_head_loaded(aide):
+    head = torch.load(HEAD, map_location="cpu")
+    assert torch.equal(aide._model.fc.fc2.weight.cpu(), head["fc2.weight"])

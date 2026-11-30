@@ -101,6 +101,7 @@ python inference/scripts/download_weights.py --list       # 받지 않고 URL·�
 | UnivFD 백본 (CLIP ViT-L/14) | `weights/univfd/ViT-L-14.pt` | 890MB | OpenAI 공식 URL (sha256 `b8cca3fd…a03836`, 스크립트가 검증) |
 | NPR (ProGAN 4-class) | `weights/npr/model_epoch_last_3090.pth` | 5.6MB | NPR 저장소 루트 |
 | AIDE (SD1.4 학습) | `weights/aide/sd14_train.pth` | 3.35GB | [Google Drive](https://drive.google.com/drive/folders/1qx76UFvDpgCxaPLBCmsA2WY-SSzeJrd4) |
+| AIDE 전이학습 분류층 (2026-11-30) | `weights/aide/aide_fc_transfer.pt` | 9MB | 저장소에 포함 (우리가 학습한 파일, 받을 곳이 없어 예외로 커밋). 없으면 AIDE 로드가 실패한다 |
 | B-Free (DINOv2 ViT-B/14 reg4) | `weights/bfree/BFREE_dino2reg4/{config.yaml, model_epoch_best.pth}` | 330MB | [GRIP 공식 zip](https://www.grip.unina.it/download/prog/B-Free/weights/BFREE_dino2reg4.zip) (MD5 공식값 일치 확인) |
 | Community Forensics (ViT-S/16, 384) | `weights/commfor/{config.json, model.safetensors}` | 83MB | [Hugging Face OwensLab/commfor-model-384](https://huggingface.co/OwensLab/commfor-model-384) 리비전 `6076002` |
 | 공식 코드 | `third_party/{commfor,univfd,npr,aide,bfree}/` | — | 아래 표의 커밋으로 고정 |

@@ -79,6 +79,7 @@ docs/
 
 ### 저장소·협업
 - 가중치, 이미지, `scores.csv` 등 데이터 파일은 커밋하지 않는다. 가중치 받는 법은 `inference/README.md`에 적는다.
+  - 예외: 우리가 전이학습한 AIDE 분류층 `inference/weights/aide/aide_fc_transfer.pt`(9MB)는 받을 곳이 없어 커밋한다 (2026-11-30).
 - 기능 브랜치 → PR → 상호 리뷰 → `main`. `main`에 직접 커밋하지 않는다.
 - 새 의존성은 `requirements.txt`에 **버전을 고정**해 추가한다 (AIDE가 특정 `timm` 버전을 요구할 수 있음).
 - 측정값·결정 사항은 계획서의 해당 섹션(§7 등)에 기록한다.
